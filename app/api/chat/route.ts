@@ -1,6 +1,7 @@
 // The whole backend: one address, /api/chat. GET lists the chats, POST asks the model.
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import Anthropic from "@anthropic-ai/sdk";
 import { Pool } from "pg";
 import pkg from "@/package.json";
 
@@ -20,19 +21,46 @@ async function db(sql: string, values: unknown[] = []) {
   return (await pool.query(sql, values)).rows;
 }
 
-async function askModel(messages: Message[]) {
+// Claude is offered only when CLAUDE_API_KEY is set. The first model is the standard one.
+const CLAUDE_MODEL = "claude-opus-5-5";
+function models() {
+  return [setting("LLM_MODEL"), ...(process.env.CLAUDE_API_KEY ? [CLAUDE_MODEL] : [])];
+}
+
+const withNames = (messages: Message[]) =>
+  messages.map(({ role, name, content }) => ({ role, content: name ? `${name}: ${content}` : content }));
+
+async function askModel(messages: Message[], model: string) {
+  if (!models().includes(model)) throw new Error(`Unknown model ${model}`);
   const prompt = readFileSync(path.join(process.cwd(), "prompt.md"), "utf8");
+  if (model === CLAUDE_MODEL) return askClaude(prompt, messages);
   const response = await fetch(`${setting("LLM_BASE_URL")}/chat/completions`, {
     method: "POST",
     headers: { Authorization: `Bearer ${setting("LLM_API_KEY")}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: setting("LLM_MODEL"),
+      model,
       reasoning_effort: "none", // answer right away: a small model on a laptop thinks for a minute
-      messages: [{ role: "system", content: prompt }, ...messages.map(({ role, name, content }) => ({ role, content: name ? `${name}: ${content}` : content }))],
+      messages: [{ role: "system", content: prompt }, ...withNames(messages)],
     }),
   });
   if (!response.ok) throw new Error(`The model answered with status ${response.status}: ${await response.text()}`);
   return (await response.json()).choices[0].message.content;
+}
+
+let claude: Anthropic | undefined;
+async function askClaude(prompt: string, messages: Message[]) {
+  claude ??= new Anthropic({ apiKey: setting("CLAUDE_API_KEY") });
+  const response = await claude.beta.messages.create({
+    model: CLAUDE_MODEL,
+    max_tokens: 16000,
+    output_config: { effort: "low" }, // a chat answer, not a hard problem: answer quickly and cheaply
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default", // if Claude declines, the API retries on a fallback model in the same call
+    system: prompt,
+    messages: withNames(messages) as Anthropic.Beta.BetaMessageParam[],
+  });
+  if (response.stop_reason === "refusal") throw new Error("Claude declined to answer this one");
+  return response.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
 }
 
 // Checks the access code, does the work, and writes one log line. Errors go back to the page as plain text.
@@ -53,18 +81,18 @@ async function handle(request: Request, work: () => Promise<object>) {
 export function GET(request: Request) {
   return handle(request, async () => ({
     version: pkg.version,
-    models: [setting("LLM_MODEL")], // what the drop-down on the page shows
+    models: models(), // what the drop-down on the page shows
     chats: await db("SELECT * FROM chats ORDER BY id DESC"),
   }));
 }
 
-// Gets {"id": 2 or null, "name": "...", "message": "...", "model": "..."} and answers with the saved chat. The model is not used yet.
+// Gets {"id": 2 or null, "name": "...", "message": "...", "model": "..."} and answers with the saved chat.
 export function POST(request: Request) {
   return handle(request, async () => {
-    const { id, name, message } = await request.json();
+    const { id, name, message, model } = await request.json();
     const before: Message[] = id ? (await db("SELECT messages FROM chats WHERE id = $1", [id]))[0].messages : [];
     const question = { role: "user", name, content: message };
-    const answer = { role: "assistant", content: await askModel([...before, question]) };
+    const answer = { role: "assistant", content: await askModel([...before, question], model || models()[0]) };
     const added = JSON.stringify([question, answer]);
     const [chat] = id
       ? await db("UPDATE chats SET messages = messages || $2::jsonb WHERE id = $1 RETURNING *", [id, added])
