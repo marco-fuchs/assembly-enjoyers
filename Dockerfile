@@ -1,14 +1,22 @@
-# Start from a small Linux that already has Node.js
-FROM node:26-alpine
+# Step 1: build the app with the Rust compiler
+FROM rust:1-slim-trixie AS build
 WORKDIR /app
 
-# Install exactly the libraries from pnpm-lock.yaml
-COPY package.json pnpm-lock.yaml ./
-RUN npm install -g pnpm@12 && pnpm install --frozen-lockfile
+# First only the libraries from Cargo.lock: Docker keeps them, so a change to the code does not build them again
+COPY Cargo.toml Cargo.lock ./
+RUN mkdir src && echo "fn main() {}" > src/main.rs && cargo build --release --locked && rm -rf src
 
-# Add our files and build the app
-COPY . .
-RUN pnpm build
+# Then our code
+COPY src src
+RUN touch src/main.rs && cargo build --release --locked
+
+# Step 2: a small Linux with only the finished app, the page and the prompt
+FROM debian:trixie-slim
+WORKDIR /app
+COPY --from=build /app/target/release/goofy-bot ./
+COPY static static
+COPY prompt.md ./
 
 # What runs when the container starts
-CMD ["pnpm", "start"]
+EXPOSE 3000
+CMD ["./goofy-bot"]

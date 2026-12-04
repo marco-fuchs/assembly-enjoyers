@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!-- The page: the door that asks for the access code, and the chat. app.js fills it in. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Goofy Bot</title>
+  <meta name="description" content="A small chat app with a language model">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <form class="gate" id="gate">
+    <img src="/icon.svg" width="72" height="72" alt="">
+    <h1>Hi, I'm <span class="bot-name"></span></h1>
+    <p>Who are you, and what is the access code?</p>
+    <p class="error" id="gate-error" hidden></p>
+    <input id="name" placeholder="Your name" autofocus required>
+    <input id="code" type="password" placeholder="Access code" required>
+    <button class="primary">Let's go</button>
+  </form>
+
+  <div class="app" id="app" hidden>
+    <aside>
+      <div class="brand"><img src="/icon.svg" width="30" height="30" alt=""> <span class="bot-name"></span></div>
+      <button class="new" id="new"><span>+</span> New chat</button>
+      <nav id="chats"></nav>
+      <footer><span id="me"></span> · <button id="leave">Log out</button><br>Version <span id="version"></span></footer>
+    </aside>
+    <main id="main">
+      <div class="messages" id="messages"></div>
+      <p class="error" id="error" hidden></p>
+      <form class="ask" id="ask">
+        <input id="draft">
+        <select id="model" aria-label="Model"></select>
+        <button id="send" aria-label="Send" disabled>↑</button>
+      </form>
+    </main>
+  </div>
+</body>
+</html>

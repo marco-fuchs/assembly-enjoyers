@@ -2,7 +2,8 @@
 
 In groups of three or four. One of you is the **owner** of the repository.
 
-You have never done this before? Follow the steps below: GitHub, GitHub Actions and Vercel.
+You have never done this before? Follow the steps below: GitHub, GitHub Actions and Render.
+This version of the app is written in Rust.
 You have a favorite? Rewrite the app in another stack, or use another host or pipeline. The goals stay the same.
 
 ## Practical 1: From a folder to a repository
@@ -24,18 +25,18 @@ You have a favorite? Rewrite the app in another stack, or use another host or pi
 | --- | --- | --- |
 | Docker Desktop* | One laptop per group | [docker.com](https://www.docker.com/products/docker-desktop/), about 600 MB. Start it once |
 | Ollama | The same laptop | [ollama.com](https://ollama.com/download), then `ollama pull qwen3.5:0.8b` |
-| Node.js 26 | The same laptop | [nodejs.org](https://nodejs.org). It brings npm. pnpm works too |
+| Rust | The same laptop, if you run the app outside Docker | [rustup.rs](https://rustup.rs). It brings `cargo`. Without Docker, also [Node.js](https://nodejs.org) for PGlite |
 | Git | The owner | [git-scm.com](https://git-scm.com). Optional: [GitHub Desktop](https://desktop.github.com), Git with buttons and an easy sign-in |
 | GitHub account | Everyone | [github.com](https://github.com) |
 
 \* Docker is a big download. You do not have it, and you do not want to install it? Leave it out: the app also runs without Docker, with PGlite. See "No Docker at all" in the README.
 
-Is it all there? Each line must print a version (`docker` only if you use it):
+Is it all there? Each line must print a version (`docker` and `cargo` only if you use them):
 
 ```bash
 docker --version
 ollama --version
-node --version
+cargo --version
 git --version
 ```
 
@@ -45,9 +46,9 @@ On Windows, Docker needs WSL 2. No administrator rights? Use the way without Doc
 
 | What | Where |
 | --- | --- |
-| The name | `NAME` in `app/page.tsx`, and `title` in `app/layout.tsx` |
-| The logo | `app/icon.svg`. Ask your AI assistant for a logo as SVG code and paste it in |
-| The colors | The first lines of `app/globals.css` |
+| The name | `NAME` in `static/app.js`, and `<title>` in `static/index.html` |
+| The logo | `static/icon.svg`. Ask your AI assistant for a logo as SVG code and paste it in |
+| The colors | The first lines of `static/style.css` |
 | The character | `prompt.md` |
 
 With everything in Docker, start the app again to see your changes.
@@ -90,10 +91,10 @@ You work alone? Set **Required approvals** to **0**: nobody can approve their ow
 
 **Why:** An app on a laptop has only one user. A host runs it day and night.
 
-1. **Choose a provider.** Vercel cannot reach your Ollama. Choose a provider below and take its key from the folder `API Keys` in the course repository.
-2. **Import your repository.** The owner signs in at [vercel.com](https://vercel.com) with GitHub and imports the repository.
-3. **Add the settings, then deploy.** Add four settings: `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` and a new, long `ACCESS_CODE`. They live on Vercel, never in Git. Deploy: the page is there, but the chat does not work yet. Why?
-4. **Add a database.** Under **Storage**, create a free **Neon** database and connect it to your project. Deploy again: **Deployments**, the newest one, **⋯**, **Redeploy**.
+1. **Choose a provider.** Render cannot reach your Ollama. Choose a provider below and take its key from the folder `API Keys` in the course repository.
+2. **Add a database.** The owner signs in at [render.com](https://render.com) with GitHub. **New**, **Postgres**, plan **Free**. Copy the **Internal Database URL**.
+3. **Add the app.** **New**, **Web Service**, your repository, language **Docker**, the same region as the database, instance type **Free**.
+4. **Add the settings, then deploy.** Add five settings: `DATABASE_URL` (the address you copied), `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` and a new, long `ACCESS_CODE`. They live on Render, never in Git. Deploy: the first build of a Rust app takes several minutes.
 5. **Open your app.** Ask a question, then send the address and the access code to another group.
 
 Done? Tell your lecturer your stack, host, provider, minutes to live, and what was hard.
@@ -113,19 +114,11 @@ Choose one. The keys are in the folder `API Keys` in the course repository.
 
 | Where | What to do |
 | --- | --- |
-| Plan | **Hobby** at Vercel, **Free** at Neon |
-| Project | Root directory `./` and the preset **Next.js** stay as they are |
-| Settings | Do not import your `.env`: Vercel cannot reach your laptop |
-| Database | **Managed Better Auth** and **Realtime** off |
-| Connecting it | Branch boxes empty, **Custom Prefix** empty. Vercel then adds `DATABASE_URL` for you |
-| Still an error? | A new setting only counts after a redeploy |
+| Plan | **Free** for the database and for the web service |
+| Settings | Do not import your `.env`: Render cannot reach your laptop |
+| Region | The database and the app in the same region, or the internal address does not work |
+| Still an error? | Look at **Logs** on Render. A new setting only counts after a redeploy |
 | A teammate's change does not go live? | Keep your repository public |
-
-### Or use Render, for any other stack
-
-1. Sign in at [render.com](https://render.com) with GitHub. **New**, **Postgres**, plan **Free**. Copy the **Internal Database URL**.
-2. **New**, **Web Service**, your repository, language **Docker**, the same region as the database, instance type **Free**.
-3. Add all five settings, then deploy. Open the address.
 
 A free service sleeps after 15 minutes. The next visit then takes about a minute.
 
@@ -138,9 +131,9 @@ A free service sleeps after 15 minutes. The next visit then takes about a minute
 **Split the work:** one builds, one reviews, one writes the release notes.
 
 1. **Start a branch.** Main is locked, so you work on your own line. In your folder: `git switch -c feature/model-picker`. With GitHub Desktop: **Branch**, **New branch**.
-2. **Make the model drop-down work.** The drop-down is already in the message box, but it only knows the one model from your settings, and the backend ignores the choice. Change `app/api/chat/route.ts`: ask the provider for all its models, and use the chosen one for the answer. The page asks the backend for news every three seconds, so get the list only once and keep it. Work on it with your AI assistant, and try it on your laptop first.
+2. **Make the model drop-down work.** The drop-down is already in the message box, but it only knows the one model from your settings, and the backend ignores the choice. Change `src/main.rs`: ask the provider for all its models, and use the chosen one for the answer. The page asks the backend for news every three seconds, so get the list only once and keep it. Work on it with your AI assistant, and try it on your laptop first.
 3. **Open a pull request.** Commit, push, then **Create pull request** on github.com. GitHub now tests your change by itself: is there a new version, and does the app build?
-4. **Make the check green.** It is red on purpose: you forgot the version. Open the check and read the message. A new feature raises the middle number: change `1.0.0` to `1.1.0` in `package.json`. Commit to the same branch. The check runs again and turns green.
+4. **Make the check green.** It is red on purpose: you forgot the version. Open the check and read the message. A new feature raises the middle number: change `1.0.0` to `1.1.0` in `Cargo.toml`. Commit to the same branch. The check runs again and turns green.
 5. **Review, then merge.** A teammate opens **Files changed**, reads the change, then **Review changes**, **Approve**. Now **Merge pull request**. Watch it go live by itself.
 6. **Publish the release.** Go to **Releases**, **Create a new release**. Under **Choose a tag**, type `v1.1.0` and create it. Click **Generate release notes**: GitHub lists your pull request. Rewrite it, so that your users understand what is new. Then **Publish release**. Your app is already online: the release gives this version a name and tells your users what is new. You then see it under **Releases**, on the right side of your repository's page.
 

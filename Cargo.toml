@@ -1,0 +1,20 @@
+[package]
+name = "goofy-bot"
+version = "2.0.0" # the version of the app: raise it with every change
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"                                     # errors with a readable message
+axum = "0.8"                                     # the web server
+dotenvy = "0.15"                                 # reads .env on your laptop
+humantime = "2"                                  # the time in the log line
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] } # asks the model
+serde = { version = "1", features = ["derive"] } # JSON
+serde_json = "1"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "json"] } # the database
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "time"] }
+tower-http = { version = "0.6", features = ["fs"] } # serves the page from static/
+
+[profile.release]
+strip = true

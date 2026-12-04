@@ -1,8 +1,4 @@
-node_modules
-.next
+target
 .data
 .env
 .DS_Store
-next-env.d.ts
-*.tsbuildinfo
-package-lock.json

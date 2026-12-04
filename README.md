@@ -1,14 +1,14 @@
 # Goofy Bot
 
-A small chat app: one page, one backend file, one database table. Built with Next.js, TypeScript and PostgreSQL.
+A small chat app: one page, one backend file, one database table. Built with Rust and PostgreSQL.
 
 | File | What it is |
 | --- | --- |
-| `app/page.tsx` | The frontend: the page you see |
-| `app/api/chat/route.ts` | The backend: saves the chats and asks the model |
+| `static/` | The frontend: the page you see (`index.html`, `app.js`, `style.css`, `icon.svg`) |
+| `src/main.rs` | The backend: serves the page, saves the chats and asks the model |
 | `prompt.md` | What the bot is and how it answers |
 | `docker-compose.yml` | Starts the app and its database on your laptop, with Docker |
-| `package.json` | The libraries, and the version of the app |
+| `Cargo.toml` | The libraries, and the version of the app |
 | `Dockerfile` | The recipe for the package |
 | `.github/workflows/` | The pipeline: checks for a pull request |
 
@@ -25,7 +25,7 @@ A small chat app: one page, one backend file, one database table. Built with Nex
 
 ## Run it on your laptop
 
-[Ollama](https://ollama.com/download) must be running. For the first two ways, [Docker Desktop](https://www.docker.com/products/docker-desktop/) too.
+[Ollama](https://ollama.com/download) must be running. For the first two ways, [Docker Desktop](https://www.docker.com/products/docker-desktop/) too. To run the app outside Docker, you need [Rust](https://rustup.rs).
 
 Open a terminal in this folder. Get the model and make your `.env`:
 
@@ -44,17 +44,16 @@ docker compose up --build
 
 ```bash
 docker compose up -d db
-npm install
-npm run dev
+cargo run
 ```
 
-You have pnpm? Then `pnpm install` and `pnpm dev`.
+The first `cargo run` builds everything and takes a few minutes. After a change to `src/main.rs`, stop it and run it again. A change in `static/` or `prompt.md` only needs a reload of the page.
 
-**No Docker at all:** Docker is a big download. You do not have it? Then the database runs inside the project, with [PGlite](https://pglite.dev). There is nothing more to install.
+**No Docker at all:** Docker is a big download. You do not have it? Then the database runs inside the project, with [PGlite](https://pglite.dev). It needs [Node.js](https://nodejs.org). Start the database in one terminal, and the app in a second one:
 
 ```bash
-npm install
-npm run dev:pglite
+npx -y -p @electric-sql/pglite@0.6 -p @electric-sql/pglite-socket@0.3 pglite-server --db=.data --port=5433
+cargo run
 ```
 
 Your chats are kept in the folder `.data`. Start it only once at a time. When you stop it, it may print an error: that is fine.
