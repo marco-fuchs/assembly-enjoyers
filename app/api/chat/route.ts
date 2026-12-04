@@ -21,10 +21,16 @@ async function db(sql: string, values: unknown[] = []) {
   return (await pool.query(sql, values)).rows;
 }
 
-// Claude is offered only when CLAUDE_API_KEY is set. The first model is the standard one.
-const CLAUDE_MODEL = "claude-opus-5-5";
+// The Claude models people can pick. They are offered only when CLAUDE_API_KEY is set. The first model of the list is the standard one.
+const CLAUDE_MODELS = [
+  "claude-opus-5-5",   // the smartest
+  "claude-sonnet-5-5", // fast and smart
+  "claude-haiku-5-5",  // the fastest and cheapest
+];
+// Haiku has no server-side fallback: for the others, a declined answer is retried on a fallback model
+const WITH_FALLBACK = ["claude-opus-5-5", "claude-sonnet-5-5"];
 function models() {
-  return [setting("LLM_MODEL"), ...(process.env.CLAUDE_API_KEY ? [CLAUDE_MODEL] : [])];
+  return [setting("LLM_MODEL"), ...(process.env.CLAUDE_API_KEY ? CLAUDE_MODELS : [])];
 }
 
 const withNames = (messages: Message[]) =>
@@ -33,7 +39,7 @@ const withNames = (messages: Message[]) =>
 async function askModel(messages: Message[], model: string) {
   if (!models().includes(model)) throw new Error(`Unknown model ${model}`);
   const prompt = readFileSync(path.join(process.cwd(), "prompt.md"), "utf8");
-  if (model === CLAUDE_MODEL) return askClaude(prompt, messages);
+  if (CLAUDE_MODELS.includes(model)) return askClaude(model, prompt, messages);
   const response = await fetch(`${setting("LLM_BASE_URL")}/chat/completions`, {
     method: "POST",
     headers: { Authorization: `Bearer ${setting("LLM_API_KEY")}`, "Content-Type": "application/json" },
@@ -48,14 +54,16 @@ async function askModel(messages: Message[], model: string) {
 }
 
 let claude: Anthropic | undefined;
-async function askClaude(prompt: string, messages: Message[]) {
+async function askClaude(model: string, prompt: string, messages: Message[]) {
   claude ??= new Anthropic({ apiKey: setting("CLAUDE_API_KEY") });
   const response = await claude.beta.messages.create({
-    model: CLAUDE_MODEL,
+    model,
     max_tokens: 16000,
     output_config: { effort: "low" }, // a chat answer, not a hard problem: answer quickly and cheaply
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default", // if Claude declines, the API retries on a fallback model in the same call
+    ...(WITH_FALLBACK.includes(model) && {
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default" as const, // if Claude declines, the API retries on a fallback model in the same call
+    }),
     system: prompt,
     messages: withNames(messages) as Anthropic.Beta.BetaMessageParam[],
   });
