@@ -21,7 +21,7 @@ A small chat app: one page, one backend file, one database table. Built with Nex
 | `LLM_API_KEY` | On your laptop: any word. Online: the real key from your lecturer, only on your host, never in Git |
 | `LLM_MODEL` | On your laptop: a model from `ollama ls`. Online: from your lecturer |
 | `ACCESS_CODE` | A code that your group chooses. Everyone who wants to chat needs it |
-| `CLAUDE_API_KEY` | Optional. A key from the Claude Console. When it is set, the model drop-down also offers `claude-opus-5-5`. Only on your host, never in Git |
+| `CLAUDE_API_KEY` | Optional. A key from the Claude Console. When it is set, the model drop-down also offers `claude-opus-5-5`, `claude-sonnet-5-5` and `claude-haiku-5-5`. Only on your host, never in Git |
 
 ## Run it on your laptop
 
